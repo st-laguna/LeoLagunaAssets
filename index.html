@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cover Hero</title>
+<style>
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
+  .portada{position:relative;width:100%;height:100%;overflow:hidden;line-height:0}
+  .portada-frame{
+    position:absolute;left:50%;top:0;transform:translateX(-50%);
+    width:max(100vw,calc(76vh * 2218.794 / 977.121));
+    aspect-ratio:2218.794 / 977.121;
+    line-height:0;
+  }
+  .portada-frame svg{display:block;width:100%;height:100%}
+  #emision{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  #overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  #overlay .luz{mix-blend-mode:screen}
+</style>
+</head>
+<body>
+<main class="portada" id="portada">
+  <div class="portada-frame">
+    <svg id="escena" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2218.794 977.121" preserveAspectRatio="none">
+      <defs>
+        <mask id="mask-1" maskUnits="userSpaceOnUse" color-interpolation="sRGB" x="-2" y="-2" width="2223" height="982">
+          <path id="haz" d="" fill="#fff"/>
+        </mask>
+      </defs>
+      <image id="img-bg" href="bg.webp?v=2" width="2218.794" height="977.121" preserveAspectRatio="none"/>
+      <g id="g-luz" mask="url(#mask-1)"><image id="img-luz" href="luz.webp?v=2" width="2218.794" height="977.121" preserveAspectRatio="none"/></g>
+    </svg>
+    <canvas id="emision"></canvas>
+    <svg id="overlay" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2218.794 977.121" preserveAspectRatio="none">
+      <defs>
+        <filter id="b1" x="-500%" y="-300%" width="1100%" height="700%"><feGaussianBlur stdDeviation="6"/></filter>
+        <filter id="b2" x="-50%" y="-300%" width="200%" height="700%"><feGaussianBlur stdDeviation="9"/></filter>
+        <linearGradient id="gb" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stop-color="#d8f1ff" stop-opacity=".95"/>
+          <stop offset="1" stop-color="#9fd8ff" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <ellipse id="bloom" class="luz" cy="472.573" fill="url(#gb)" filter="url(#b2)" opacity="0"/>
+      <ellipse id="glow" class="luz" cx="398.798" cy="472.573" rx="4.928" ry="14.911" fill="#bfe6ff" filter="url(#b1)" opacity="0"/>
+      <ellipse id="lente" cx="398.798" cy="472.573" rx="4.928" ry="14.911" fill="#fff" opacity="0"/>
+    </svg>
+  </div>
+</main>
+
+<script>
+const CONFIG = {
+  modo: 'linea',
+  duracion: 1.4,
+  desaceleracion: 4,
+  espera: 0.4,
+  oscilacion: 14,
+  velocidad: 0.6,
+  variacionVel: 0.20,
+  hazBlur: 5,
+  bloomLente: 1,
+  bloomLargo: 70,
+  emisionModo: 'parpadeo',
+  emisionIntensidad: 1.5,
+  emisionBase: 0.16,
+  emisionCelda: 100,
+  emisionVelocidad: 1.1,
+  emisionHalo: 0.25,
+  autoplay: true
+};
+
+const SRC_BG='bg.webp?v=2', SRC_LUZ='luz.webp?v=2', SRC_EMI='emision.webp?v=2';
+const $ = id => document.getElementById(id);
+$('img-bg').setAttribute('href',SRC_BG); $('img-luz').setAttribute('href',SRC_LUZ);
+
+const VW=2218.794, VH=977.121, DX=150.396;
+const ANCLA = [262.783+DX, 471.702];
+const LARGO = 1480;
+const FORMA_ORIG = [
+  ['M', [1760.767,822.747]],
+  ['C', [1803.88,491.009],[1771.365,262.878],[1760.458,201.073]],
+  ['C', [1758.82,191.787],[1749.787,185.663],[1740.396,187.469]],
+  ['L', [262.783,471.702]],
+  ['L', [1731.624,842.46]],
+  ['C', [1745.32,845.917],[1758.955,836.694],[1760.767,822.747]],
+  ['Z']
+];
+const FORMA = FORMA_ORIG.map(([c,...p])=>[c,...p.map(([x,y])=>[x+DX,y])]);
+
+const haz=$('haz'), lente=$('lente'), glow=$('glow'), bloom=$('bloom');
+const MIN_Y=0.01;
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const salida=(t,p)=>1-Math.pow(1-clamp(t),p);
+let dActual='';
+
+function dibujar(sx, sy, ang){
+  const c=Math.cos(ang), s=Math.sin(ang);
+  const T=([x,y])=>{
+    const dx=(x-ANCLA[0])*sx, dy=(y-ANCLA[1])*sy;
+    return (ANCLA[0]+dx*c-dy*s).toFixed(2)+' '+(ANCLA[1]+dx*s+dy*c).toFixed(2);
+  };
+  let d='';
+  for(const [cmd,...p] of FORMA) d+=cmd+p.map(T).join(' ');
+  haz.setAttribute('d',d); dActual=d;
+}
+
+function escala(modo,t,D){
+  const u=t/D, p=CONFIG.desaceleracion;
+  switch(modo){
+    case 'apertura': return [1, MIN_Y+(1-MIN_Y)*salida(u,p)];
+    case 'linea': {
+      const a=.4;
+      if(u<a) return [salida(u/a,3), MIN_Y];
+      return [1, MIN_Y+(1-MIN_Y)*salida((u-a)/(1-a),p)];
+    }
+    case 'cono': { const e=salida(u,p); return [e, MIN_Y+(1-MIN_Y)*e]; }
+    default: return [salida(u,p), 1];
+  }
+}
+
+function luzLente(t){
+  if(t<0) return 0;
+  if(t>.36) return 1;
+  const f=[[0,0],[.06,1],[.14,.15],[.22,1],[.28,.5],[.36,1]];
+  for(let i=f.length-1;i>=0;i--) if(t>=f[i][0]) return f[i][1];
+  return 0;
+}
+
+const ruido=t=>(Math.sin(t*.9)+.8*Math.sin(t*1.73+2)+.7*Math.sin(t*.41+4)+.5*Math.sin(t*3.1+1))/3;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let t0=0, raf=0, last=0, fase=0, isRunning=true, scrollClose=0;
+
+function cuadro(now){
+  if(!isRunning || document.hidden){ raf=0; return; }
+  const t=(now-t0)/1000, dt=Math.min(.1,(now-last)/1000); last=now;
+  const tEnc=t-CONFIG.espera;
+  let op=luzLente(tEnc);
+
+  const D=CONFIG.duracion, tHaz=tEnc-.4;
+  let sx=.0001, sy=MIN_Y;
+  if(tHaz>0) [sx,sy]=escala(CONFIG.modo,tHaz,D);
+  if(tHaz>=D){sx=1;sy=1}
+
+  let ang=0;
+  if(!reduce && tHaz>0){
+    fase+=dt*CONFIG.velocidad*(1+CONFIG.variacionVel*ruido(tHaz));
+    const env=clamp((tHaz-D*.7)/1.6); const e=env*env*(3-2*env);
+    const k=fase*2*Math.PI;
+    const w=.6*Math.sin(k*.5)+.4*Math.sin(k*.83+1.3);
+    ang=Math.atan(CONFIG.oscilacion/LARGO)*w*e;
+  }
+
+  // Reverse flashlight turn-off driven by parent scroll (0 = open, 1 = closed & off)
+  if(scrollClose>.001){
+    const cFan=clamp(scrollClose/.55);
+    const eFan=cFan*cFan*(3-2*cFan);
+    const cLen=clamp((scrollClose-.50)/.40);
+    const eLen=cLen*cLen*(3-2*cLen);
+    const cLens=clamp((scrollClose-.78)/.22);
+    sy=MIN_Y+(sy-MIN_Y)*(1-eFan);
+    sx=Math.max(.0001,sx*(1-eLen));
+    ang*=(1-eFan);
+    op*=(1-cLens);
+  }
+
+  lente.setAttribute('opacity',op); glow.setAttribute('opacity',op*.9);
+  const L=CONFIG.bloomLargo;
+  bloom.setAttribute('cx',398.8+L/2+4); bloom.setAttribute('rx',L/2+4); bloom.setAttribute('ry',13);
+  bloom.setAttribute('opacity',op*clamp(CONFIG.bloomLente,0,2)*.85);
+
+  dibujar(Math.max(sx,.0001), sy, ang);
+  if(EM.ok){ EM.render(t); if(!EM.oculto){$('g-luz').style.display='none';EM.oculto=true;} }
+  raf=requestAnimationFrame(cuadro);
+}
+
+function reproducir(){
+  cancelAnimationFrame(raf);
+  t0=last=performance.now(); fase=0;
+  if(reduce) CONFIG.espera=0;
+  if(isRunning) raf=requestAnimationFrame(cuadro);
+}
+
+const EM=(()=>{
+  const cv=$('emision'), o={ok:false,oculto:false};
+  const gl=cv.getContext('webgl',{premultipliedAlpha:true,antialias:false,alpha:true});
+  if(!gl) return o;
+  const VS='attribute vec2 p;varying vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+  const FS=`precision highp float;varying vec2 uv;
+  uniform sampler2D tLuz,tEmi,tMask;uniform float t,inten,base,cel,vel,halo,aspect,blurMax;uniform int modo;uniform vec2 px;
+  vec2 h2(vec2 p){p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)));return fract(sin(p)*43758.5453);}
+  vec2 vor(vec2 p){vec2 i=floor(p),f=fract(p);float d=9.;vec2 id=vec2(0.);
+    for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y));vec2 o=h2(i+g);float r=length(g+o-f);if(r<d){d=r;id=h2(i+g+17.3);}}return id;}
+  float suave(){
+    float xf=clamp((uv.x*${VW.toFixed(3)}-${(262.783+DX).toFixed(3)})/1497.,0.,1.);
+    float r=blurMax*xf;
+    if(r<.3) return texture2D(tMask,uv).r;
+    float m=0.;
+    for(int i=0;i<32;i++){float fi=float(i)+.5;float rr=sqrt(fi/32.);float a=fi*2.39996;
+      m+=texture2D(tMask,uv+vec2(cos(a),sin(a))*rr*r/vec2(${VW.toFixed(3)},${VH.toFixed(3)})).r;}
+    return m/32.;
+  }
+  void main(){
+    float m=suave();
+    if(m<.002){gl_FragColor=vec4(0.);return;}
+    vec2 q=uv;
+    vec2 id=vor(vec2(uv.x*aspect,uv.y)*cel);
+    float ph=t*vel*6.2831*(.35+id.x*.9)+id.y*6.2831;
+    float tw=pow(.5*sin(ph)+.5,3.);
+    float wv=pow(.5*sin((uv.x*2.2-t*vel*.35)*6.2831)+.5,2.);
+    float act=1.;
+    if(modo==0) act=tw; else if(modo==1) act=wv; else if(modo==2) act=max(tw,wv*.9);
+    float k=base+(1.-base)*act;
+    vec3 c=texture2D(tLuz,q).rgb;
+    float e0=texture2D(tEmi,q).r;
+    vec3 acc=c*e0*k; vec3 hal=vec3(0.);
+    for(int i=0;i<12;i++){float a=float(i)*.5236;
+      for(int j=1;j<=2;j++){vec2 o=vec2(cos(a),sin(a))*px*float(j)*5.;
+        hal+=texture2D(tLuz,q+o).rgb*texture2D(tEmi,q+o).r;}}
+    hal/=24.;
+    vec3 em=clamp((acc+hal*halo*(.5+.5*k))*inten*m,0.,1.);
+    vec3 bs=c*m;
+    gl_FragColor=vec4(1.-(1.-bs)*(1.-em),m);
+  }`;
+  const sh=(ty,src)=>{const s=gl.createShader(ty);gl.shaderSource(s,src);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(s);return s;};
+  let pr;
+  try{pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);}
+  catch(e){console.warn('Shader:',e);return o;}
+  gl.useProgram(pr);
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  const U=n=>gl.getUniformLocation(pr,n);
+  const mk=u=>{const tx=gl.createTexture();gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,tx);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);};
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+  mk(0);mk(1);mk(2);
+  gl.uniform1i(U('tLuz'),0);gl.uniform1i(U('tEmi'),1);gl.uniform1i(U('tMask'),2);
+  const mc=document.createElement('canvas'),mx=mc.getContext('2d');
+  let listo=0,TEXW=2560,TEXH=1127;
+  const cargar=(src,u)=>{const im=new Image();im.onload=()=>{if(u===0){TEXW=im.naturalWidth;TEXH=im.naturalHeight;}gl.activeTexture(gl.TEXTURE0+u);
+      try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);listo++;if(listo===2)o.ok=true;}
+      catch(e){console.warn('Textura bloqueada:',e)}};im.src=src;};
+  cargar(SRC_LUZ,0);cargar(SRC_EMI,1);
+
+  o.render=t=>{
+    const r=cv.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,1.75);
+    const w=Math.max(2,Math.round(r.width*dpr)),h=Math.max(2,Math.round(r.height*dpr));
+    if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h);
+      mc.width=Math.min(w,1600);mc.height=Math.round(mc.width*VH/VW);}
+    mx.setTransform(1,0,0,1,0,0);mx.fillStyle='#000';mx.fillRect(0,0,mc.width,mc.height);
+    mx.setTransform(mc.width/VW,0,0,mc.height/VH,0,0);mx.fillStyle='#fff';mx.fill(new Path2D(dActual));
+    gl.activeTexture(gl.TEXTURE2);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,mc);
+    const modo={parpadeo:0,onda:1,ambos:2,fijo:3}[CONFIG.emisionModo]??0;
+    gl.uniform1f(U('t'),reduce?0:t);gl.uniform1f(U('inten'),CONFIG.emisionIntensidad);gl.uniform1f(U('base'),CONFIG.emisionBase);
+    gl.uniform1f(U('cel'),CONFIG.emisionCelda);gl.uniform1f(U('vel'),CONFIG.emisionVelocidad);gl.uniform1f(U('halo'),CONFIG.emisionHalo);
+    gl.uniform1f(U('blurMax'),CONFIG.hazBlur);
+    gl.uniform1f(U('aspect'),VW/VH);gl.uniform1i(U('modo'),modo);gl.uniform2f(U('px'),1/TEXW,1/TEXH);
+    gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  };
+  return o;
+})();
+
+window.addEventListener('message', e => {
+  if (!e.data) return;
+  if (e.data.type === 'cover-hero-close') {
+    scrollClose = clamp(Number(e.data.close) || 0);
+    if (isRunning && !raf) { last = performance.now(); raf = requestAnimationFrame(cuadro); }
+    return;
+  }
+  if (e.data.type === 'cover-hero-active') {
+    const next = Boolean(e.data.active);
+    if (next === isRunning) return;
+    isRunning = next;
+    if (isRunning && !raf) { last = performance.now(); raf = requestAnimationFrame(cuadro); }
+    else if (!isRunning && raf) { cancelAnimationFrame(raf); raf = 0; }
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && isRunning && !raf) { last = performance.now(); raf = requestAnimationFrame(cuadro); }
+});
+
+dibujar(.0001,MIN_Y,0);
+if(CONFIG.autoplay) reproducir();
+</script>
+</body>
+</html>

@@ -1,0 +1,180 @@
+{
+  "items": {
+    "question-left-20": {
+      "x": 8,
+      "y": -240,
+      "w": null,
+      "h": null,
+      "rot": 0,
+      "fs": null,
+      "lh": null,
+      "ls": null,
+      "ta": null,
+      "mt": null,
+      "mb": null,
+      "html": null
+    },
+    "optics-view-23": {
+      "x": 0,
+      "y": 0,
+      "w": null,
+      "h": null,
+      "rot": 0,
+      "fs": null,
+      "lh": null,
+      "ls": null,
+      "ta": null,
+      "mt": null,
+      "mb": null,
+      "html": null
+    },
+    "comparison-frame-14": {
+      "x": 0,
+      "y": 0,
+      "w": null,
+      "h": null,
+      "rot": 0,
+      "fs": null,
+      "lh": null,
+      "ls": null,
+      "ta": null,
+      "mt": null,
+      "mb": null,
+      "html": null
+    },
+    "cover-credits-5": {
+      "x": 0,
+      "y": 0,
+      "w": null,
+      "h": null,
+      "rot": 0,
+      "fs": null,
+      "lh": null,
+      "ls": null,
+      "ta": null,
+      "mt": null,
+      "mb": null,
+      "html": null
+    },
+    "designer-8": {
+      "x": 8,
+      "y": -8,
+      "w": 225,
+      "h": null,
+      "rot": 0,
+      "fs": 20,
+      "lh": null,
+      "ls": null,
+      "ta": "center",
+      "mt": null,
+      "mb": null,
+      "html": null
+    },
+    "author-7": {
+      "x": 8,
+      "y": -25,
+      "w": 220,
+      "h": null,
+      "rot": 0,
+      "fs": 20,
+      "lh": null,
+      "ls": null,
+      "ta": "center",
+      "mt": null,
+      "mb": null,
+      "html": null
+    },
+    "cover-subtitle-6": {
+      "x": 8,
+      "y": -35,
+      "w": null,
+      "h": null,
+      "rot": 0,
+      "fs": null,
+      "lh": null,
+      "ls": null,
+      "ta": "center",
+      "mt": null,
+      "mb": null,
+      "html": null
+    },
+    "h1-4": {
+      "x": 8,
+      "y": 0,
+      "w": null,
+      "h": null,
+      "rot": 0,
+      "fs": null,
+      "lh": null,
+      "ls": null,
+      "ta": "center",
+      "mt": null,
+      "mb": null,
+      "html": null
+    },
+    "cover-band-bottom-9": {
+      "x": 0,
+      "y": -8,
+      "w": null,
+      "h": null,
+      "rot": 0,
+      "fs": null,
+      "lh": null,
+      "ls": null,
+      "ta": null,
+      "mt": null,
+      "mb": null,
+      "html": null
+    },
+    "cover-pill-3": {
+      "x": 0,
+      "y": 147,
+      "w": null,
+      "h": null,
+      "rot": 0,
+      "fs": null,
+      "lh": null,
+      "ls": null,
+      "ta": null,
+      "mt": null,
+      "mb": null,
+      "html": "Long Reads"
+    },
+    "metadata-2": {
+      "x": -43,
+      "y": 0,
+      "w": null,
+      "h": null,
+      "rot": 0,
+      "fs": null,
+      "lh": null,
+      "ls": null,
+      "ta": null,
+      "mt": null,
+      "mb": null,
+      "html": null
+    }
+  },
+  "guides": [
+    {
+      "axis": "x",
+      "pos": 1280
+    },
+    {
+      "axis": "x",
+      "pos": 1908
+    },
+    {
+      "axis": "x",
+      "pos": 653
+    },
+    {
+      "axis": "x",
+      "pos": 938
+    },
+    {
+      "axis": "x",
+      "pos": 2107
+    }
+  ]
+}
